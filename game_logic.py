@@ -4,6 +4,10 @@ from random import choice
 
 WIDTH = 10
 HEIGHT = 20
+INITIAL_DROP_MS = 500
+DROP_STEP_MS = 50
+MIN_DROP_MS = 100
+LINES_PER_LEVEL = 10
 
 SHAPES = {
     "I": ("..../####/..../....", (1.5, 1.5)),
@@ -68,6 +72,8 @@ class Game:
     def __init__(self, choose_piece=None):
         self.fixed = set()
         self.score = 0
+        self.clear_streak = 0
+        self.lines_cleared = 0
         self.choose_piece = choose_piece or (lambda: choice(tuple(SHAPES)))
         self.next_piece = Piece(self.choose_piece())
         self._spawn()
@@ -84,6 +90,15 @@ class Game:
     @property
     def over(self):
         return self.piece is None
+
+    @property
+    def level(self):
+        return 1 + self.lines_cleared // LINES_PER_LEVEL
+
+    @property
+    def drop_interval(self):
+        interval_ms = INITIAL_DROP_MS - DROP_STEP_MS * (self.level - 1)
+        return max(MIN_DROP_MS, interval_ms) / 1000
 
     def move(self, dx):
         if not self.over:
@@ -110,4 +125,9 @@ class Game:
                 (col, row + sum(cleared > row for cleared in full))
                 for col, row in self.fixed if row not in full
             }
-            self.score += 100 * len(full)
+            self.clear_streak += 1
+            self.lines_cleared += len(full)
+            multiplier = 2 if self.clear_streak % 2 == 0 else 1
+            self.score += 100 * len(full) * multiplier
+        else:
+            self.clear_streak = 0
