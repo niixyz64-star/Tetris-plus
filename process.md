@@ -24,3 +24,17 @@
 - 在本目录用 `git init -b main` 初始化独立仓库。重新运行 `python -B -m unittest`，15 项测试全部通过。
 - 基线提交包含 Week02 的三个原样 Python 文件、本次新建的 PRD 和本文件。因本机未配置 Git 作者，使用已核实的 GitHub 用户名及其 noreply 格式，仅对本次提交生效。
 - GitHub 连接器识别账号 `niixyz64-star`，但未提供新建仓库操作。内置浏览器打开新建仓库页时进入 GitHub 登录页，远程仓库及推送尚待完成。
+
+- 远程仓库名称确定为 `Tetris-plus`。再次打开 GitHub 新建仓库页，仍需先登录，远程 `main` 尚未发布。
+
+## 2026-11-29 · 创建 GitHub 远程仓库
+
+- 在 GitHub 网页创建私有仓库 https://github.com/niixyz64-star/Tetris-plus，确认已进入仓库页面。
+- 本地已将该地址配置为 `origin`。运行 `git push -u origin main`，连接被重置。以 HTTP/1.1 重试后，仍无法连接 GitHub 的 HTTPS 端口。
+- 本地基线仍为 `b9ce1d6`，远程 `main` 待推送及核对提交哈希。
+
+## 2026-11-29 · 远程基线发布完成
+
+- 命令行直连 GitHub 再次超时。让 Git 临时使用 Windows 已配置的代理后，成功推送 `main` 并建立对 `origin/main` 的跟踪。
+- 通过 `git ls-remote` 核对远程 `refs/heads/main`，与本地 Week02 基线提交 `b9ce1d6` 的完整哈希一致。
+- 仓库为私有，地址为 https://github.com/niixyz64-star/Tetris-plus。
