@@ -111,6 +111,64 @@ class GameTests(unittest.TestCase):
         self.assertEqual(game.score, 200)
 
 class DisplayTests(unittest.TestCase):
+    def test_pause_preserves_both_drop_deadlines_across_resize(self):
+        from unittest.mock import patch
+
+        import tetris
+
+        games = [Game(lambda: "O"), Game(lambda: "T")]
+        start = [game.piece.cells for game in games]
+        wide = (tetris.DUAL_MIN_COLUMNS, tetris.MIN_ROWS)
+        sizes = [wide, wide, (40, 28), wide, wide, wide, wide, wide, wide]
+        keys = ["2", "p", "s", "down", "left", "p", "", "", "q"]
+        times = [0, 0.25, 1, 2, 3, 5.25, 5.375, 5.5]
+        snapshots = []
+
+        def next_key(_):
+            snapshots.append([game.piece.cells for game in games])
+            return keys[len(snapshots) - 1]
+
+        with patch.object(tetris, "Game", side_effect=games), patch.object(
+            tetris.os, "get_terminal_size", side_effect=sizes
+        ), patch.object(tetris, "monotonic", side_effect=times), patch.object(
+            tetris, "read_key", side_effect=next_key
+        ), patch.object(tetris, "sleep"), patch.object(tetris, "redraw") as redraw:
+            tetris.run(None)
+
+        self.assertTrue(all(cells == start for cells in snapshots[:-1]))
+        self.assertEqual(snapshots[-1], [tuple((x, y + 1) for x, y in cells) for cells in start])
+        self.assertIn("Paused. P resume", redraw.call_args_list[3].args[0])
+        self.assertIn("Time: 00:00:00", redraw.call_args.args[0])
+
+    def test_pause_preserves_drop_deadline_across_resize(self):
+        from unittest.mock import patch
+
+        import tetris
+
+        game = Game(lambda: "O")
+        start = game.piece.cells
+        keys = ["1", "p", "s", "a", "w", "p", "", "", "q"]
+        times = [0, 0.25, 1, 2, 3, 5.25, 5.375, 5.5]
+        sizes = [(40, 28)] * len(keys)
+        sizes[2] = (39, 28)
+        snapshots = []
+
+        def next_key(_):
+            snapshots.append(game.piece.cells)
+            return keys[len(snapshots) - 1]
+
+        with patch.object(tetris, "Game", return_value=game), patch.object(
+            tetris.os, "get_terminal_size", side_effect=sizes
+        ), patch.object(tetris, "monotonic", side_effect=times), patch.object(
+            tetris, "read_key", side_effect=next_key
+        ), patch.object(tetris, "sleep"), patch.object(tetris, "redraw") as redraw:
+            tetris.run(None)
+
+        self.assertTrue(all(cells == start for cells in snapshots[:-1]))
+        self.assertEqual(snapshots[-1], tuple((x, y + 1) for x, y in start))
+        self.assertIn("Paused. P resume", redraw.call_args_list[3].args[0])
+        self.assertIn("Time: 00:00:00", redraw.call_args.args[0])
+
     def test_next_piece_preview_matches_next_spawn(self):
         from tetris import frame
 

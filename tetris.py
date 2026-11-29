@@ -71,7 +71,7 @@ def frame(game, elapsed=0):
     return "\n".join([edge, *rows, edge, f"Score: {game.score}", state, controls])
 
 
-def session_frame(players, round_over):
+def session_frame(players, round_over, paused):
     boards = [frame(player.game, player.elapsed).splitlines() for player in players]
     if len(boards) == 1:
         lines = boards[0]
@@ -87,6 +87,8 @@ def session_frame(players, round_over):
 
     if round_over:
         lines.append(PLAYER_MODE_PROMPT)
+    else:
+        lines.append("Paused. P resume" if paused else "P pause")
     return "\n".join(lines)
 
 
@@ -110,6 +112,7 @@ def run(console):
     previous_tick = None
     last_frame = None
     paused = False
+    was_small = False
     while True:
         columns, rows = os.get_terminal_size()
         key = read_key(console)
@@ -118,7 +121,11 @@ def run(console):
         now = monotonic()
 
         for player in players:
-            if not player.game.over and not paused:
+            if player.game.over:
+                continue
+            if paused or was_small:
+                player.deadline += now - previous_tick
+            else:
                 player.elapsed += now - previous_tick
 
         round_over = bool(players) and all(player.game.over for player in players)
@@ -131,6 +138,11 @@ def run(console):
         if player_count:
             players = [Player(Game(), now + DROP_INTERVAL) for _ in range(player_count)]
             round_over = False
+            paused = False
+
+        toggled_pause = key == "p" and bool(players) and not round_over
+        if toggled_pause:
+            paused = not paused
 
         min_columns = DUAL_MIN_COLUMNS if len(players) == 2 else MIN_COLUMNS
         small = columns < min_columns or rows < MIN_ROWS
@@ -138,24 +150,23 @@ def run(console):
             hint = f"Resize to {min_columns} x {MIN_ROWS}. Q quits."
             if not players or round_over:
                 hint += "\n" + PLAYER_MODE_PROMPT
+            elif paused:
+                hint += "\nPaused. P resume"
             current_frame = "\n".join(line[:max(0, columns - 1)] for line in hint.splitlines()[:rows])
         elif not players:
             current_frame = PLAYER_MODE_PROMPT
         else:
-            if paused:
-                for player in players:
-                    player.deadline = now + DROP_INTERVAL
-            elif not player_count:
+            if not (paused or toggled_pause or was_small or player_count):
                 for player, keys in zip(players, PLAYER_KEYS):
                     player.update(key, keys, now)
             round_over = all(player.game.over for player in players)
-            current_frame = session_frame(players, round_over)
+            current_frame = session_frame(players, round_over, paused)
 
         if current_frame != last_frame:
             redraw(current_frame)
             last_frame = current_frame
         previous_tick = now
-        paused = small
+        was_small = small
         sleep(0.01)
 
 
