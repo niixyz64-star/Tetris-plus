@@ -225,7 +225,7 @@ class DisplayTests(unittest.TestCase):
         first_single, first, second, last_single = [Game(lambda: "O") for _ in range(4)]
         for game in (first_single, first, second):
             game.fixed.add((4, 2))
-        keys = ["", "1", "s", "2", "s", "l", "j", "i", "1", "k", "1", "q"]
+        keys = ["", "1", "s", "2", "s", "right", "left", "up", "1", "down", "1", "q"]
         with patch.object(tetris, "Game", side_effect=[first_single, first, second, last_single]), patch.object(
             tetris.os, "get_terminal_size", return_value=(tetris.DUAL_MIN_COLUMNS, 28)
         ), patch.object(tetris, "monotonic", side_effect=[i / 10 for i in range(len(keys) - 1)]), patch.object(
@@ -241,7 +241,7 @@ class DisplayTests(unittest.TestCase):
         self.assertEqual(displayed[0], tetris.MODE_PROMPT)
         dual = next(screen for screen in displayed if "Player 2" in screen)
         self.assertIn("Player 1", dual)
-        self.assertIn("J/L move  K down  I rotate", dual)
+        self.assertIn("Left/Right move  Down drop  Up rotate", dual)
         self.assertLess(max(map(len, dual.splitlines())), tetris.DUAL_MIN_COLUMNS)
         self.assertLessEqual(len(dual.splitlines()), tetris.MIN_ROWS)
         self.assertTrue(any("State: Game Over   " in screen and "State: Playing" in screen
@@ -254,3 +254,17 @@ class DisplayTests(unittest.TestCase):
         self.assertTrue(second.over)
         self.assertIn("State: Playing", displayed[-1])
         self.assertNotIn("Player 2", displayed[-1])
+
+    def test_windows_arrow_keys_decode_without_consuming_following_keys(self):
+        from unittest.mock import Mock
+
+        from tetris import read_key
+
+        console = Mock()
+        console.kbhit.return_value = True
+        console.getwch.side_effect = ["\xe0", "K", "\xe0", "M", "\xe0", "H", "\xe0", "P",
+                                     "\x00", "K", "\x00", ";", "A", "K"]
+        self.assertEqual(
+            [read_key(console) for _ in range(8)],
+            ["left", "right", "up", "down", "left", "", "a", "k"],
+        )

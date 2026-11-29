@@ -14,7 +14,8 @@ DUAL_MIN_COLUMNS = MIN_COLUMNS * 2 + len(BOARD_GAP) + 1
 MIN_ROWS = 28
 HOME = "\x1b[H"
 CLEAR = "\x1b[2J"
-PLAYER_KEYS = ("adws", "jlik")
+PLAYER_KEYS = ("adws", ("left", "right", "up", "down"))
+ARROW_KEYS = {"K": "left", "M": "right", "H": "up", "P": "down"}
 MODE_PROMPT = "1 Single player  2 Two players  Q quit"
 
 
@@ -77,7 +78,7 @@ def session_frame(players, round_over):
     else:
         left, right = boards
         left = ["Player 1", *left[:-1], "A/D move  S down  W rotate"]
-        right = ["Player 2", *right[:-1], "J/L move  K down  I rotate"]
+        right = ["Player 2", *right[:-1], "Left/Right move  Down drop  Up rotate"]
         lines = [
             f"{first:<{MIN_COLUMNS}}{BOARD_GAP}{second}".rstrip()
             for first, second in zip(left, right)
@@ -100,8 +101,7 @@ def read_key(console):
         return ""
     key = console.getwch()
     if key in ("\x00", "\xe0"):
-        console.getwch()
-        return ""
+        return ARROW_KEYS.get(console.getwch(), "")
     return key.lower()
 
 
