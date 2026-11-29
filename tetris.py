@@ -7,7 +7,6 @@ from time import monotonic, sleep
 
 from game_logic import HEIGHT, WIDTH, Game
 
-DROP_INTERVAL = 0.5
 MIN_COLUMNS = 40
 BOARD_GAP = "   "
 DUAL_MIN_COLUMNS = MIN_COLUMNS * 2 + len(BOARD_GAP) + 1
@@ -25,6 +24,11 @@ class Player:
     deadline: float
     elapsed: float = 0.0
 
+    @classmethod
+    def start(cls, now):
+        game = Game()
+        return cls(game, now + game.drop_interval)
+
     def update(self, key, keys, now):
         if self.game.over:
             return
@@ -37,11 +41,13 @@ class Player:
         elif key == rotate:
             self.game.rotate()
 
-        if now >= self.deadline:
-            self.deadline = now + DROP_INTERVAL
+        auto_drop = now >= self.deadline
+        if auto_drop or key == down:
+            interval = self.game.drop_interval
             self.game.drop()
-        elif key == down:
-            self.game.drop()
+            next_interval = self.game.drop_interval
+            if auto_drop or next_interval != interval:
+                self.deadline = now + next_interval
 
 
 def frame(game, elapsed=0):
@@ -66,6 +72,8 @@ def frame(game, elapsed=0):
             blocks = "".join("[]" if (x, y) in cells else "  " for x in range(left, right + 1))
             rows[index] += "  " + blocks.rstrip()
     rows[5] += f"  Time: {hours:02d}:{minutes:02d}:{seconds:02d}"
+    rows[6] += f"  Level: {game.level}"
+    rows[7] += f"  Lines: {game.lines_cleared}"
     state = "State: Game Over" if game.over else "State: Playing"
     controls = "R restart  Q quit" if game.over else "A/D move  S down  W rotate  Q quit"
     return "\n".join([edge, *rows, edge, f"Score: {game.score}", state, controls])
@@ -136,7 +144,7 @@ def run(console):
             elif round_over and key == "r":
                 player_count = len(players)
         if player_count:
-            players = [Player(Game(), now + DROP_INTERVAL) for _ in range(player_count)]
+            players = [Player.start(now) for _ in range(player_count)]
             round_over = False
             paused = False
 

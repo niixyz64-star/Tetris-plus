@@ -130,6 +130,72 @@ class GameTests(unittest.TestCase):
         self.assertEqual(game.score, 200)
 
 class DisplayTests(unittest.TestCase):
+    def test_speedup_reschedules_only_the_player_who_crosses_ten_lines(self):
+        from tetris import PLAYER_KEYS, Player, frame
+
+        game = Game(lambda: "O")
+        other = Game(lambda: "T")
+        game.lines_cleared = 9
+        game.fixed = {
+            (col, row)
+            for row in (HEIGHT - 2, HEIGHT - 1)
+            for col in range(WIDTH)
+            if col not in (4, 5)
+        }
+        self.assertTrue(game.piece.move(0, HEIGHT - 2, game.fixed))
+        player = Player(game, 0.5)
+        second = Player(other, 0.5)
+        self.assertEqual((game.level, game.drop_interval), (1, 0.5))
+
+        player.update("s", PLAYER_KEYS[0], 0.25)
+        second.update("s", PLAYER_KEYS[1], 0.25)
+        self.assertEqual((game.lines_cleared, game.level, game.drop_interval), (11, 2, 0.45))
+        self.assertAlmostEqual(player.deadline, 0.70)
+        self.assertEqual((other.level, other.drop_interval, second.deadline), (1, 0.5, 0.5))
+        self.assertIn("Level: 2", frame(game))
+        self.assertIn("Lines: 11", frame(game))
+
+    def test_drop_interval_at_later_levels_and_at_floor(self):
+        game = Game(lambda: "O")
+        for lines, level, interval in [(0, 1, 0.5), (19, 2, 0.45), (20, 3, 0.4),
+                                        (79, 8, 0.15), (80, 9, 0.1), (120, 13, 0.1)]:
+            with self.subTest(lines=lines):
+                game.lines_cleared = lines
+                self.assertEqual((game.level, game.drop_interval), (level, interval))
+    def test_combo_and_speedup_survive_pause_in_the_game_loop(self):
+        from unittest.mock import patch
+
+        import tetris
+
+        game = Game(lambda: "O")
+        game.lines_cleared = 9
+        game.clear_streak = 1
+        game.fixed = {
+            (col, row)
+            for row in (HEIGHT - 2, HEIGHT - 1)
+            for col in range(WIDTH)
+            if col not in (4, 5)
+        }
+        self.assertTrue(game.piece.move(0, HEIGHT - 2, game.fixed))
+        queued_cells = game.next_piece.cells
+        keys = iter(("1", "s", "p", "s", "p", "", "", "q"))
+        snapshots = []
+
+        def next_key(_):
+            snapshots.append(game.piece.cells)
+            return next(keys)
+
+        with patch.object(tetris, "Game", return_value=game), patch.object(
+            tetris.os, "get_terminal_size", return_value=(40, 28)
+        ), patch.object(tetris, "monotonic", side_effect=[0, 0.25, 0.375, 2, 5.375, 5.69, 5.71]), patch.object(
+            tetris, "read_key", side_effect=next_key
+        ), patch.object(tetris, "sleep"), patch.object(tetris, "redraw"):
+            tetris.run(None)
+
+        self.assertEqual((game.score, game.lines_cleared, game.level), (400, 11, 2))
+        self.assertEqual(snapshots[2:7], [queued_cells] * 5)
+        self.assertEqual(snapshots[-1], tuple((x, y + 1) for x, y in queued_cells))
+
     def test_pause_preserves_both_drop_deadlines_across_resize(self):
         from unittest.mock import patch
 
