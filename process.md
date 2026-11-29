@@ -52,3 +52,7 @@
 - 在 `feature/tetris-plus` 上将玩家二按键改为 `←/→` 左右移动、`↓` 下移、`↑` 旋转。同步更新游戏内提示和 PRD。
 - 终端输入处理读取 Windows 方向键的两段编码，并忽略其它未绑定的扩展键。更新双人模式测试，另加方向键解码测试。
 - 运行 `python -B -m unittest`，17 项测试全部通过。`git diff --check` 通过。实体键盘验证及 GitHub 推送待完成。
+
+### 任务 1 · 功能分支发布
+
+- 按用户要求将 `feature/tetris-plus` 推送至 GitHub，并设置本地跟踪分支。用 `git ls-remote` 核对远程功能分支已包含方向键提交 `c882641`。
