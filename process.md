@@ -38,3 +38,9 @@
 - 命令行直连 GitHub 再次超时。让 Git 临时使用 Windows 已配置的代理后，成功推送 `main` 并建立对 `origin/main` 的跟踪。
 - 通过 `git ls-remote` 核对远程 `refs/heads/main`，与本地 Week02 基线提交 `b9ce1d6` 的完整哈希一致。
 - 仓库为私有，地址为 https://github.com/niixyz64-star/Tetris-plus。
+
+## 2026-11-29 · 任务 3：连击消行加分
+
+- 按修订后的分支方案，`feature/combo-scoring` 直接基于原始 `main`（`0290450`），独立实现连续消行计分。
+- 每两次连续消行事件中的第二次按本次实际消行数得双倍分。方块固定后未消行会重置连击。
+- `python -B -m unittest` 的 16 项测试通过，覆盖单次消多行、连续四次消行与断连。待终端实测与推送。

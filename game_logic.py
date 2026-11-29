@@ -68,6 +68,7 @@ class Game:
     def __init__(self, choose_piece=None):
         self.fixed = set()
         self.score = 0
+        self.clear_streak = 0
         self.choose_piece = choose_piece or (lambda: choice(tuple(SHAPES)))
         self.next_piece = Piece(self.choose_piece())
         self._spawn()
@@ -110,4 +111,8 @@ class Game:
                 (col, row + sum(cleared > row for cleared in full))
                 for col, row in self.fixed if row not in full
             }
-            self.score += 100 * len(full)
+            self.clear_streak += 1
+            multiplier = 2 if self.clear_streak % 2 == 0 else 1
+            self.score += 100 * len(full) * multiplier
+        else:
+            self.clear_streak = 0

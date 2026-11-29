@@ -2,7 +2,7 @@
 
 import unittest
 
-from game_logic import Game, Piece
+from game_logic import HEIGHT, WIDTH, Game, Piece
 
 
 class PieceTests(unittest.TestCase):
@@ -42,6 +42,25 @@ class PieceTests(unittest.TestCase):
 
 
 class GameTests(unittest.TestCase):
+    def test_consecutive_clears_double_every_second_event_until_a_miss(self):
+        game = Game(lambda: "O")
+        other_player = Game(lambda: "O")
+
+        for rows, total in [(1, 100), (2, 500), (1, 600), (1, 800), (0, 800), (1, 900)]:
+            with self.subTest(rows=rows, total=total):
+                game.fixed = {
+                    (col, row)
+                    for row in range(HEIGHT - rows, HEIGHT)
+                    for col in range(WIDTH)
+                    if col not in (4, 5)
+                }
+                self.assertTrue(game.piece.move(0, HEIGHT - 2, game.fixed))
+                game.drop()
+                self.assertEqual(game.score, total)
+
+        self.assertEqual(other_player.clear_streak, 0)
+        self.assertEqual(other_player.score, 0)
+
     def test_all_spawn_patterns(self):
         expected = {
             "I": {(3, 1), (4, 1), (5, 1), (6, 1)},
