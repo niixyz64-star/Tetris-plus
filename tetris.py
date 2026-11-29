@@ -2,15 +2,45 @@
 
 import os
 import sys
+from dataclasses import dataclass
 from time import monotonic, sleep
 
 from game_logic import HEIGHT, WIDTH, Game
 
 DROP_INTERVAL = 0.5
 MIN_COLUMNS = 40
+BOARD_GAP = "   "
+DUAL_MIN_COLUMNS = MIN_COLUMNS * 2 + len(BOARD_GAP) + 1
 MIN_ROWS = 28
 HOME = "\x1b[H"
 CLEAR = "\x1b[2J"
+PLAYER_KEYS = ("adws", "jlik")
+MODE_PROMPT = "1 Single player  2 Two players  Q quit"
+
+
+@dataclass
+class Player:
+    game: Game
+    deadline: float
+    elapsed: float = 0.0
+
+    def update(self, key, keys, now):
+        if self.game.over:
+            return
+
+        left, right, rotate, down = keys
+        if key == left:
+            self.game.move(-1)
+        elif key == right:
+            self.game.move(1)
+        elif key == rotate:
+            self.game.rotate()
+
+        if now >= self.deadline:
+            self.deadline = now + DROP_INTERVAL
+            self.game.drop()
+        elif key == down:
+            self.game.drop()
 
 
 def frame(game, elapsed=0):
@@ -40,6 +70,25 @@ def frame(game, elapsed=0):
     return "\n".join([edge, *rows, edge, f"Score: {game.score}", state, controls])
 
 
+def session_frame(players, round_over):
+    boards = [frame(player.game, player.elapsed).splitlines() for player in players]
+    if len(boards) == 1:
+        lines = boards[0]
+    else:
+        left, right = boards
+        left = ["Player 1", *left[:-1], "A/D move  S down  W rotate"]
+        right = ["Player 2", *right[:-1], "J/L move  K down  I rotate"]
+        lines = [
+            f"{first:<{MIN_COLUMNS}}{BOARD_GAP}{second}".rstrip()
+            for first, second in zip(left, right)
+        ]
+        lines.append("R restart  Q quit" if round_over else "Q quit")
+
+    if round_over:
+        lines.append(MODE_PROMPT)
+    return "\n".join(lines)
+
+
 def redraw(current_frame):
     # Clear the remainder of each line so a shorter preview leaves no old cells.
     lines = "\x1b[K\n".join(current_frame.splitlines())
@@ -57,42 +106,50 @@ def read_key(console):
 
 
 def run(console):
-    game = None
-    deadline = None
+    players = []
     previous_tick = None
-    elapsed = 0.0
     last_frame = None
-    paused = True
+    paused = False
     while True:
         columns, rows = os.get_terminal_size()
-        small = columns < MIN_COLUMNS or rows < MIN_ROWS
         key = read_key(console)
         if key == "q" or key == "\x03":
             return
         now = monotonic()
-        if game is not None and not game.over and not paused:
-            elapsed += now - previous_tick
+
+        for player in players:
+            if not player.game.over and not paused:
+                player.elapsed += now - previous_tick
+
+        round_over = bool(players) and all(player.game.over for player in players)
+        player_count = 0
+        if not players or round_over:
+            if key in ("1", "2"):
+                player_count = int(key)
+            elif round_over and key == "r":
+                player_count = len(players)
+        if player_count:
+            players = [Player(Game(), now + DROP_INTERVAL) for _ in range(player_count)]
+            round_over = False
+
+        min_columns = DUAL_MIN_COLUMNS if len(players) == 2 else MIN_COLUMNS
+        small = columns < min_columns or rows < MIN_ROWS
         if small:
-            current_frame = "Resize to 40 x 28. Q quits."[:max(0, columns - 1)]
+            hint = f"Resize to {min_columns} x {MIN_ROWS}. Q quits."
+            if not players or round_over:
+                hint += "\n" + MODE_PROMPT
+            current_frame = "\n".join(line[:max(0, columns - 1)] for line in hint.splitlines()[:rows])
+        elif not players:
+            current_frame = MODE_PROMPT
         else:
-            if game is None or (game.over and key == "r"):
-                game = Game()
-                elapsed = 0.0
-                deadline = now + DROP_INTERVAL
-            elif paused:
-                deadline = now + DROP_INTERVAL
-            elif not game.over:
-                if key == "a":
-                    game.move(-1)
-                elif key == "d":
-                    game.move(1)
-                elif key == "w":
-                    game.rotate()
-                if key == "s" or now >= deadline:
-                    game.drop()
-                    if now >= deadline:
-                        deadline = now + DROP_INTERVAL
-            current_frame = frame(game, elapsed)
+            if paused:
+                for player in players:
+                    player.deadline = now + DROP_INTERVAL
+            elif not player_count:
+                for player, keys in zip(players, PLAYER_KEYS):
+                    player.update(key, keys, now)
+            round_over = all(player.game.over for player in players)
+            current_frame = session_frame(players, round_over)
 
         if current_frame != last_frame:
             redraw(current_frame)
