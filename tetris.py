@@ -16,7 +16,7 @@ HOME = "\x1b[H"
 CLEAR = "\x1b[2J"
 PLAYER_KEYS = ("adws", ("left", "right", "up", "down"))
 ARROW_KEYS = {"K": "left", "M": "right", "H": "up", "P": "down"}
-MODE_PROMPT = "1 Single player  2 Two players  Q quit"
+PLAYER_MODE_PROMPT = "1 Single-player  2 Two-player  Q quit"
 
 
 @dataclass
@@ -86,7 +86,7 @@ def session_frame(players, round_over):
         lines.append("R restart  Q quit" if round_over else "Q quit")
 
     if round_over:
-        lines.append(MODE_PROMPT)
+        lines.append(PLAYER_MODE_PROMPT)
     return "\n".join(lines)
 
 
@@ -137,10 +137,10 @@ def run(console):
         if small:
             hint = f"Resize to {min_columns} x {MIN_ROWS}. Q quits."
             if not players or round_over:
-                hint += "\n" + MODE_PROMPT
+                hint += "\n" + PLAYER_MODE_PROMPT
             current_frame = "\n".join(line[:max(0, columns - 1)] for line in hint.splitlines()[:rows])
         elif not players:
-            current_frame = MODE_PROMPT
+            current_frame = PLAYER_MODE_PROMPT
         else:
             if paused:
                 for player in players:

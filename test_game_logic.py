@@ -238,7 +238,7 @@ class DisplayTests(unittest.TestCase):
             tetris.run(None)
 
         displayed = [call.args[0] for call in redraw.call_args_list]
-        self.assertEqual(displayed[0], tetris.MODE_PROMPT)
+        self.assertEqual(displayed[0], tetris.PLAYER_MODE_PROMPT)
         dual = next(screen for screen in displayed if "Player 2" in screen)
         self.assertIn("Player 1", dual)
         self.assertIn("Left/Right move  Down drop  Up rotate", dual)
@@ -246,7 +246,7 @@ class DisplayTests(unittest.TestCase):
         self.assertLessEqual(len(dual.splitlines()), tetris.MIN_ROWS)
         self.assertTrue(any("State: Game Over   " in screen and "State: Playing" in screen
                             for screen in displayed if "Player 2" in screen))
-        self.assertTrue(any(screen.count("State: Game Over") == 2 and tetris.MODE_PROMPT in screen
+        self.assertTrue(any(screen.count("State: Game Over") == 2 and tetris.PLAYER_MODE_PROMPT in screen
                             for screen in displayed))
         self.assertEqual([call.args for call in move.call_args_list], [(1,), (-1,)])
         rotate.assert_called_once_with()
