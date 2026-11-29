@@ -123,3 +123,8 @@ git branch --show-current
 python -B -m unittest
 python -B tetris.py
 ```
+
+## 2026-11-29 · 发布四个任务分支
+
+- 远程为 GitHub 的 `origin`。本次上传 `feature/pause-resume`、`feature/combo-scoring` 和 `feature/gravity-speedup`，并同步已发布的 `feature/tetris-plus` 的文档更新。
+- 使用 `git push --atomic --set-upstream origin` 一次推送四个分支。发布后用 `git ls-remote --heads origin` 核对远程分支与本地提交哈希。各任务分支供独立实测，合并另行进行。
