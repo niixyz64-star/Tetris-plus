@@ -11,7 +11,7 @@
 | 阶段 | 计划提交说明 | 验证重点 | 状态 |
 | --- | --- | --- | --- |
 | 基线 | 导入 Week02 终端俄罗斯方块源码与测试 | 原版测试；在主分支保存基线 | 已提交并发布到 GitHub |
-| 1 | 实现单人和双人模式切换 | 两套按键、双棋盘状态独立、局后切换 | 17 项自动测试通过，已推送功能分支 |
+| 1 | 实现单人／双人模式切换 | 两套按键、双棋盘状态独立、局后切换 | 17 项自动测试通过，已推送功能分支 |
 | 2 | 实现暂停与原状态恢复 | 冻结状态和计时、保留下落倒计时 | 16 项自动测试通过，待终端实测 |
 | 3 | 实现连续消行的双倍计分 | 双倍触发、多行计分与断连重置 | 16 项自动测试通过，待终端实测 |
 | 4 | 实现每累计十行的分级加速 | 跨门槛提速、下次下落时间、最低间隔 | 17 项自动测试通过，待终端实测 |
@@ -46,22 +46,22 @@
 以下命令用于从基线创建同样的分支结构。当前仓库已建好，日常测试使用下一节的切换命令。
 
 ```powershell
-git switch -c feature/tetris-plus main       # 任务 1
+git switch -c feature/player-mode-switch main       # 任务 1
 git switch -c feature/pause-resume main      # 任务 2
 git switch -c feature/combo-scoring main     # 任务 3
 git switch -c feature/gravity-speedup main   # 任务 4
 ```
 
-### 任务 1 · 单人和双人模式切换
+### 任务 1 · 单人／双人模式切换
 
-- 本地分支 `feature/tetris-plus`。提交 `02bb926` 实现模式切换，提交 `c882641` 将玩家二操作改为方向键。提交 `334f267` 记录远程发布。
+- 本地分支 `feature/player-mode-switch`。提交 `02bb926` 实现模式切换，提交 `c882641` 将玩家二操作改为方向键。提交 `334f267` 记录远程发布。
 - 启动或一局结束后按 `1` 或 `2` 选择模式。双人局中玩家一用 `A/D/S/W`，玩家二用 `←/→/↓/↑`。一方结束后另一方可以继续。双人画面需要至少 84 列 × 28 行。
 - 17 项自动测试通过，覆盖切换模式、两名玩家的独立操作、游戏结束及方向键解码。功能分支已推送至 GitHub。
 
 在作业目录的 PowerShell 中执行：
 
 ```powershell
-git switch feature/tetris-plus
+git switch feature/player-mode-switch
 python -B tetris.py
 ```
 
@@ -110,7 +110,7 @@ python -B tetris.py
 
 ```powershell
 git switch main                            # 原始基线
-git switch feature/tetris-plus             # 任务 1
+git switch feature/player-mode-switch             # 任务 1
 git switch feature/pause-resume            # 任务 2
 git switch feature/combo-scoring           # 任务 3
 git switch feature/gravity-speedup         # 任务 4
@@ -123,3 +123,13 @@ git branch --show-current
 python -B -m unittest
 python -B tetris.py
 ```
+
+## 2026-11-29 · 发布四个任务分支
+
+- 远程为 GitHub 的 `origin`。本次上传 `feature/pause-resume`、`feature/combo-scoring` 和 `feature/gravity-speedup`，并同步已发布的 `feature/player-mode-switch` 的文档更新。
+- 使用 `git push --atomic --set-upstream origin` 一次推送四个分支。发布后用 `git ls-remote --heads origin` 核对远程分支与本地提交哈希。各任务分支供独立实测，合并另行进行。
+
+## 2026-11-29 · 统一任务 1 命名
+
+- 任务 1 统一为「单人／双人模式切换」，分支使用 `feature/player-mode-switch`。同步更新游戏模式菜单、测试及文档中的分支和运行命令。
+- 功能分支发布时使用新名称，并核对 GitHub 上的新分支提交及旧分支是否已经移除。
