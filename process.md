@@ -38,3 +38,9 @@
 - 命令行直连 GitHub 再次超时。让 Git 临时使用 Windows 已配置的代理后，成功推送 `main` 并建立对 `origin/main` 的跟踪。
 - 通过 `git ls-remote` 核对远程 `refs/heads/main`，与本地 Week02 基线提交 `b9ce1d6` 的完整哈希一致。
 - 仓库为私有，地址为 https://github.com/niixyz64-star/Tetris-plus。
+
+## 2026-11-29 · 任务 4：游戏加速与分支调整
+
+- 按修订后的分支方案，`feature/gravity-speedup` 直接基于原始 `main`（`0290450`），独立实现游戏加速。累计每 10 行提速一级，从 0.50 秒开始，每级缩短 0.05 秒，下限为 0.10 秒。
+- `python -B -m unittest` 的 17 项测试通过，覆盖跨过十行门槛后的真实游戏循环、等级与行数显示，以及下落间隔下限。
+- 四个功能分支各自基于同一个 `main`。任务 1 分支为 `feature/tetris-plus`，任务 2 为 `feature/pause-resume`，任务 3 为 `feature/combo-scoring`，任务 4 为 `feature/gravity-speedup`。任务 2、3、4 待终端实测与推送。

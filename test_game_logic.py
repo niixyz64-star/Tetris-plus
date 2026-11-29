@@ -2,7 +2,7 @@
 
 import unittest
 
-from game_logic import Game, Piece
+from game_logic import HEIGHT, WIDTH, Game, Piece
 
 
 class PieceTests(unittest.TestCase):
@@ -111,6 +111,50 @@ class GameTests(unittest.TestCase):
         self.assertEqual(game.score, 200)
 
 class DisplayTests(unittest.TestCase):
+    def test_speedup_reschedules_the_next_automatic_drop(self):
+        from unittest.mock import patch
+
+        import tetris
+
+        game = Game(lambda: "O")
+        game.lines_cleared = 9
+        game.fixed = {
+            (col, row)
+            for row in (HEIGHT - 2, HEIGHT - 1)
+            for col in range(WIDTH)
+            if col not in (4, 5)
+        }
+        self.assertTrue(game.piece.move(0, HEIGHT - 2, game.fixed))
+        queued_cells = game.next_piece.cells
+        keys = ["", "s", "", "", "", "q"]
+        snapshots = []
+
+        def next_key(_):
+            snapshots.append(game.piece.cells)
+            return keys[len(snapshots) - 1]
+
+        self.assertEqual((game.level, game.drop_interval), (1, 0.5))
+        with patch.object(tetris, "Game", return_value=game), patch.object(
+            tetris.os, "get_terminal_size", return_value=(40, 28)
+        ), patch.object(tetris, "monotonic", side_effect=[0, 0.25, 0.55, 0.69, 0.71]), patch.object(
+            tetris, "read_key", side_effect=next_key
+        ), patch.object(tetris, "sleep"), patch.object(tetris, "redraw"):
+            tetris.run(None)
+
+        self.assertEqual((game.lines_cleared, game.level, game.drop_interval), (11, 2, 0.45))
+        self.assertEqual(snapshots[2:5], [queued_cells] * 3)
+        self.assertEqual(snapshots[-1], tuple((x, y + 1) for x, y in queued_cells))
+        self.assertIn("Level: 2", tetris.frame(game))
+        self.assertIn("Lines: 11", tetris.frame(game))
+
+    def test_drop_interval_at_later_levels_and_at_floor(self):
+        game = Game(lambda: "O")
+        for lines, level, interval in [(0, 1, 0.5), (19, 2, 0.45), (20, 3, 0.4),
+                                        (79, 8, 0.15), (80, 9, 0.1), (120, 13, 0.1)]:
+            with self.subTest(lines=lines):
+                game.lines_cleared = lines
+                self.assertEqual((game.level, game.drop_interval), (level, interval))
+
     def test_next_piece_preview_matches_next_spawn(self):
         from tetris import frame
 

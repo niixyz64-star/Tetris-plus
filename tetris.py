@@ -6,7 +6,6 @@ from time import monotonic, sleep
 
 from game_logic import HEIGHT, WIDTH, Game
 
-DROP_INTERVAL = 0.5
 MIN_COLUMNS = 40
 MIN_ROWS = 28
 HOME = "\x1b[H"
@@ -35,6 +34,8 @@ def frame(game, elapsed=0):
             blocks = "".join("[]" if (x, y) in cells else "  " for x in range(left, right + 1))
             rows[index] += "  " + blocks.rstrip()
     rows[5] += f"  Time: {hours:02d}:{minutes:02d}:{seconds:02d}"
+    rows[6] += f"  Level: {game.level}"
+    rows[7] += f"  Lines: {game.lines_cleared}"
     state = "State: Game Over" if game.over else "State: Playing"
     controls = "R restart  Q quit" if game.over else "A/D move  S down  W rotate  Q quit"
     return "\n".join([edge, *rows, edge, f"Score: {game.score}", state, controls])
@@ -78,9 +79,9 @@ def run(console):
             if game is None or (game.over and key == "r"):
                 game = Game()
                 elapsed = 0.0
-                deadline = now + DROP_INTERVAL
+                deadline = now + game.drop_interval
             elif paused:
-                deadline = now + DROP_INTERVAL
+                deadline = now + game.drop_interval
             elif not game.over:
                 if key == "a":
                     game.move(-1)
@@ -88,10 +89,13 @@ def run(console):
                     game.move(1)
                 elif key == "w":
                     game.rotate()
-                if key == "s" or now >= deadline:
+                auto_drop = now >= deadline
+                if key == "s" or auto_drop:
+                    interval = game.drop_interval
                     game.drop()
-                    if now >= deadline:
-                        deadline = now + DROP_INTERVAL
+                    next_interval = game.drop_interval
+                    if auto_drop or next_interval != interval:
+                        deadline = now + next_interval
             current_frame = frame(game, elapsed)
 
         if current_frame != last_frame:
