@@ -62,7 +62,8 @@ def run(console):
     previous_tick = None
     elapsed = 0.0
     last_frame = None
-    paused = True
+    paused = False
+    was_small = False
     while True:
         columns, rows = os.get_terminal_size()
         small = columns < MIN_COLUMNS or rows < MIN_ROWS
@@ -70,18 +71,26 @@ def run(console):
         if key == "q" or key == "\x03":
             return
         now = monotonic()
-        if game is not None and not game.over and not paused:
-            elapsed += now - previous_tick
+        playing = game is not None and not game.over
+        if playing:
+            if paused or was_small:
+                deadline += now - previous_tick
+            else:
+                elapsed += now - previous_tick
+        toggled_pause = playing and key == "p"
+        if toggled_pause:
+            paused = not paused
         if small:
-            current_frame = "Resize to 40 x 28. Q quits."[:max(0, columns - 1)]
+            hint = "Resize to 40 x 28. Q quits."
+            if paused and rows >= 2:
+                hint += "\nPaused. P resume"
+            current_frame = "\n".join(line[:max(0, columns - 1)] for line in hint.splitlines())
         else:
             if game is None or (game.over and key == "r"):
                 game = Game()
                 elapsed = 0.0
                 deadline = now + DROP_INTERVAL
-            elif paused:
-                deadline = now + DROP_INTERVAL
-            elif not game.over:
+            elif playing and not (paused or toggled_pause or was_small):
                 if key == "a":
                     game.move(-1)
                 elif key == "d":
@@ -93,12 +102,14 @@ def run(console):
                     if now >= deadline:
                         deadline = now + DROP_INTERVAL
             current_frame = frame(game, elapsed)
+            if not game.over:
+                current_frame += "\nPaused. P resume" if paused else "\nP pause"
 
         if current_frame != last_frame:
             redraw(current_frame)
             last_frame = current_frame
         previous_tick = now
-        paused = small
+        was_small = small
         sleep(0.01)
 
 

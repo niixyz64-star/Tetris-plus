@@ -38,3 +38,9 @@
 - 命令行直连 GitHub 再次超时。让 Git 临时使用 Windows 已配置的代理后，成功推送 `main` 并建立对 `origin/main` 的跟踪。
 - 通过 `git ls-remote` 核对远程 `refs/heads/main`，与本地 Week02 基线提交 `b9ce1d6` 的完整哈希一致。
 - 仓库为私有，地址为 https://github.com/niixyz64-star/Tetris-plus。
+
+## 2026-11-29 · 任务 2：暂停与继续
+
+- 按修订后的分支方案，`feature/pause-resume` 直接基于原始 `main`（`0290450`），独立实现暂停与继续。
+- 单人局按 `P` 切换暂停。暂停期间忽略游戏操作，冻结计时和下落进度。缩放终端后仍保留手动暂停。
+- `python -B -m unittest` 的 16 项测试通过，覆盖暂停、缩放、恢复和剩余下落时间。待终端实测与推送。
