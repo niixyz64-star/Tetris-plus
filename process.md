@@ -58,11 +58,25 @@ git switch -c feature/gravity-speedup main   # 任务 4
 - 启动或一局结束后按 `1` 或 `2` 选择模式。双人局中玩家一用 `A/D/S/W`，玩家二用 `←/→/↓/↑`。一方结束后另一方可以继续。双人画面需要至少 84 列 × 28 行。
 - 17 项自动测试通过，覆盖切换模式、两名玩家的独立操作、游戏结束及方向键解码。功能分支已推送至 GitHub。
 
+在作业目录的 PowerShell 中执行：
+
+```powershell
+git switch feature/tetris-plus
+python -B tetris.py
+```
+
 ### 任务 2 · 暂停与继续
 
 - 本地分支 `feature/pause-resume`，功能提交 `aaae93b`。
 - 单人局按 `P` 暂停和继续。暂停时忽略移动、旋转及手动下移，冻结计时和下落进度。放大终端后仍保留手动暂停状态。
 - 16 项自动测试通过。模拟暂停、缩放、恢复和剩余下落时间。待终端实测与推送。
+
+在作业目录的 PowerShell 中执行：
+
+```powershell
+git switch feature/pause-resume
+python -B tetris.py
+```
 
 ### 任务 3 · 连击消行加分
 
@@ -70,11 +84,25 @@ git switch -c feature/gravity-speedup main   # 任务 4
 - 每两次连续消行事件中的第二次按实际消行数计双倍分。一次固定未消行即重置连击。实测可检查连续两次各消一行是否依次加 100 分和 200 分。
 - 16 项自动测试通过，覆盖单次消多行、连续四次消行和断连。待终端实测与推送。
 
+在作业目录的 PowerShell 中执行：
+
+```powershell
+git switch feature/combo-scoring
+python -B tetris.py
+```
+
 ### 任务 4 · 游戏加速
 
 - 本地分支 `feature/gravity-speedup`，功能提交 `0523dea`。
 - 每累计 10 行提速一级，自动下落间隔从 0.50 秒开始，每级缩短 0.05 秒，最低为 0.10 秒。界面显示等级及累计消行数。
 - 17 项自动测试通过，覆盖在游戏循环中跨过 10 行门槛、下一次自动下落时间、界面显示和间隔下限。待终端实测与推送。
+
+在作业目录的 PowerShell 中执行：
+
+```powershell
+git switch feature/gravity-speedup
+python -B tetris.py
+```
 
 ## 本地切换与测试命令
 
