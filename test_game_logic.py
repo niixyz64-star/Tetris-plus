@@ -149,7 +149,7 @@ class DisplayTests(unittest.TestCase):
         with patch.object(tetris, "Game", return_value=game), patch.object(
             tetris.os, "get_terminal_size", side_effect=sizes
         ), patch.object(tetris, "monotonic", side_effect=[0, 2, 4, 5, 6, 10]), patch.object(
-            tetris, "read_key", side_effect=["", "", "s", "", "s", "", "q"]
+            tetris, "read_key", side_effect=["1", "", "s", "", "s", "", "q"]
         ), patch.object(tetris, "sleep"), patch.object(
             tetris, "frame", side_effect=capture_frame
         ), redirect_stdout(StringIO()):
@@ -204,7 +204,7 @@ class DisplayTests(unittest.TestCase):
         with patch.object(tetris, "Game", side_effect=[old_game, new_game]) as factory, patch.object(
             tetris.os, "get_terminal_size", return_value=(40, 28)
         ), patch.object(tetris, "monotonic", side_effect=[0, 0.1, 2, 3, 3.4]), patch.object(
-            tetris, "read_key", side_effect=["", "r", "s", "r", "", "q"]
+            tetris, "read_key", side_effect=["1", "r", "s", "r", "", "q"]
         ), patch.object(tetris, "sleep"), patch.object(tetris, "redraw") as redraw:
             tetris.run(None)
 
@@ -216,3 +216,55 @@ class DisplayTests(unittest.TestCase):
         self.assertIn("Time: 00:00:00", restarted)
         self.assertEqual(new_game.fixed, set())
         self.assertEqual(new_game.piece.cells, Piece("I").cells)
+
+    def test_mode_selection_and_independent_game_over(self):
+        from unittest.mock import patch
+
+        import tetris
+
+        first_single, first, second, last_single = [Game(lambda: "O") for _ in range(4)]
+        for game in (first_single, first, second):
+            game.fixed.add((4, 2))
+        keys = ["", "1", "s", "2", "s", "right", "left", "up", "1", "down", "1", "q"]
+        with patch.object(tetris, "Game", side_effect=[first_single, first, second, last_single]), patch.object(
+            tetris.os, "get_terminal_size", return_value=(tetris.DUAL_MIN_COLUMNS, 28)
+        ), patch.object(tetris, "monotonic", side_effect=[i / 10 for i in range(len(keys) - 1)]), patch.object(
+            tetris, "read_key", side_effect=keys
+        ), patch.object(tetris, "sleep"), patch.object(
+            tetris, "redraw"
+        ) as redraw, patch.object(second, "move", wraps=second.move) as move, patch.object(
+            second, "rotate", wraps=second.rotate
+        ) as rotate:
+            tetris.run(None)
+
+        displayed = [call.args[0] for call in redraw.call_args_list]
+        self.assertEqual(displayed[0], tetris.PLAYER_MODE_PROMPT)
+        dual = next(screen for screen in displayed if "Player 2" in screen)
+        self.assertIn("Player 1", dual)
+        self.assertIn("Left/Right move  Down drop  Up rotate", dual)
+        self.assertLess(max(map(len, dual.splitlines())), tetris.DUAL_MIN_COLUMNS)
+        self.assertLessEqual(len(dual.splitlines()), tetris.MIN_ROWS)
+        self.assertTrue(any("State: Game Over   " in screen and "State: Playing" in screen
+                            for screen in displayed if "Player 2" in screen))
+        self.assertTrue(any(screen.count("State: Game Over") == 2 and tetris.PLAYER_MODE_PROMPT in screen
+                            for screen in displayed))
+        self.assertEqual([call.args for call in move.call_args_list], [(1,), (-1,)])
+        rotate.assert_called_once_with()
+        self.assertTrue(first.over)
+        self.assertTrue(second.over)
+        self.assertIn("State: Playing", displayed[-1])
+        self.assertNotIn("Player 2", displayed[-1])
+
+    def test_windows_arrow_keys_decode_without_consuming_following_keys(self):
+        from unittest.mock import Mock
+
+        from tetris import read_key
+
+        console = Mock()
+        console.kbhit.return_value = True
+        console.getwch.side_effect = ["\xe0", "K", "\xe0", "M", "\xe0", "H", "\xe0", "P",
+                                     "\x00", "K", "\x00", ";", "A", "K"]
+        self.assertEqual(
+            [read_key(console) for _ in range(8)],
+            ["left", "right", "up", "down", "left", "", "a", "k"],
+        )
