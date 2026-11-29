@@ -144,3 +144,9 @@ python -B tetris.py
 git switch integration/tetris-plus
 python -B tetris.py
 ```
+
+## 2026-11-29 · 版本标签与 README
+
+- `1.0` 对应 `main` 上的 Week02 基线提交 `0290450`。该提交中的游戏代码与首次导入的 Week02 基线相同。
+- `2.0` 对应本地整合四项功能后补充 README 的提交。README 包括 Windows 启动方式、键盘操作和四项功能说明。
+- 使用带说明的 Git 标签标记两个版本，向 GitHub 推送标签，并核对远程标签解析出的提交哈希。
